@@ -11,10 +11,9 @@ st.title("🤖 Autonomous Job Search & DevOps AI Agent")
 
 with st.sidebar:
     st.header("🔑 Keys & Settings")
-    gemini_key = st.text_input("1. Gemini API Key", value=st.secrets.get("GEMINI_API_KEY", ""), type="password")
-    my_email = st.text_input("2. Your Gmail ID", value=st.secrets.get("SENDER_EMAIL", "7ashokn@gmail.com"))
+    gemini_key = st.text_input("1. Gemini API Key", value=st.secrets.get("GEMINI_API_KEY", ""), type="password").strip()
+    my_email = st.text_input("2. Your Gmail ID", value=st.secrets.get("SENDER_EMAIL", "7ashokn@gmail.com")).strip()
     gmail_pass = st.text_input("3. Gmail App Password", value=st.secrets.get("APP_PASSWORD", ""), type="password")
-gemini_key = st.text_input("1. Gemini API Key", value=st.secrets.get("GEMINI_API_KEY", ""), type="password").strip()
 
 tab1, tab2 = st.tabs(["💼 Job Search & Apply Agent", "🛠️ DevOps Self-Healing Agent"])
 
@@ -48,7 +47,7 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
         pdf.output(filename)
         return filename
 
-        def send_mail(to_addr, subject, body, attachment_path=None):
+    def send_mail(to_addr, subject, body, attachment_path=None):
         msg = EmailMessage()
         msg['Subject'] = subject
         msg['From'] = my_email.strip()
