@@ -1,8 +1,7 @@
 import streamlit as st
 import requests
 import os
-import smtplib
-from email.message import EmailMessage
+import urllib.parse
 from fpdf import FPDF
 from google import genai
 
@@ -13,7 +12,6 @@ with st.sidebar:
     st.header("🔑 Keys & Settings")
     gemini_key = st.text_input("1. Gemini API Key", value=st.secrets.get("GEMINI_API_KEY", ""), type="password").strip()
     my_email = st.text_input("2. Your Gmail ID", value=st.secrets.get("SENDER_EMAIL", "7ashokn@gmail.com")).strip()
-    gmail_pass = st.text_input("3. Gmail App Password", value=st.secrets.get("APP_PASSWORD", ""), type="password")
 
 tab1, tab2 = st.tabs(["💼 Job Search & Apply Agent", "🛠️ DevOps Self-Healing Agent"])
 
@@ -46,22 +44,6 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
                 pdf.ln(4)
         pdf.output(filename)
         return filename
-
-    def send_mail(to_addr, subject, body, attachment_path=None):
-        msg = EmailMessage()
-        msg['Subject'] = subject
-        msg['From'] = my_email.strip()
-        msg['To'] = to_addr.strip()
-        msg.set_content(body)
-        if attachment_path and os.path.exists(attachment_path):
-            with open(attachment_path, 'rb') as f:
-                msg.add_attachment(f.read(), maintype='application', subtype='pdf', filename=os.path.basename(attachment_path))
-        smtp_host = ".".join(["smtp", "gmail", "com"])
-        clean_pass = gmail_pass.replace(" ", "").strip()
-        with smtplib.SMTP(smtp_host, 587) as s:
-            s.starttls()
-            s.login(my_email.strip(), clean_pass)
-            s.send_message(msg)
 
     if st.button("🔍 Find Live Jobs Now", type="primary"):
         with st.spinner("తాజా జాబ్స్ వెతుకుతోంది..."):
@@ -105,14 +87,17 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
                 d = st.session_state[f"out_{i}"]
                 st.text_area("Tailored ATS Resume", d["res"], height=160, key=f"r_{i}")
                 with open(d["pdf"], "rb") as f:
-                    st.download_button("⬇️ Download PDF Resume", f, file_name=d["pdf"], key=f"dl_{i}")
-                hr_email = st.text_input("HR / Recruiter Email ID", placeholder="hr@company.com", key=f"hr_{i}")
-                if st.button("🚀 Send Application Email", key=f"send_{i}"):
-                    if not gmail_pass or not hr_email:
-                        st.error("Gmail App Password మరియు HR Email రెండూ ఇవ్వండి.")
-                    else:
-                        send_mail(hr_email, f"Application for {job['title']} - Ashokkumar Nellore", d["mail"], d["pdf"])
-                        st.success("మెయిల్ విజయవంతంగా పంపబడింది!")
+                    st.download_button("⬇️ 1. Download PDF Resume", f, file_name=d["pdf"], key=f"dl_{i}")
+                
+                hr_email = st.text_input("HR / Recruiter Email ID (Optional)", placeholder="hr@company.com", key=f"hr_{i}")
+                
+                subject_enc = urllib.parse.quote(f"Application for {job['title']} - Ashokkumar Nellore")
+                body_enc = urllib.parse.quote(d["mail"])
+                gmail_base = "/".join(["https://google.com", "mail", ""])
+                gmail_link = f"{gmail_base}?view=cm&fs=1&to={urllib.parse.quote(hr_email)}&su={subject_enc}&body={body_enc}"
+                
+                st.link_button("📧 2. Open Pre-filled Email in Gmail", gmail_link, type="primary")
+                st.caption("చిట్కా: పైన PDF డౌన్‌లోడ్ చేసి, ఈ బటన్ నొక్కితే Gmail ఓపెన్ అవుతుంది—అందులో PDF అటాచ్ చేసి Send నొక్కండి.")
 
 # ==========================================
 # TAB 2: DEVOPS SELF-HEALING AUTO AGENT
