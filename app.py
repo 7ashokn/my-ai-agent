@@ -11,9 +11,9 @@ st.title("🤖 Autonomous Job Search & DevOps AI Agent")
 
 with st.sidebar:
     st.header("🔑 Keys & Settings")
-    gemini_key = st.text_input("1. Gemini API Key", type="password")
-    my_email = st.text_input("2. Your Gmail ID", value="7ashokn@gmail.com")
-    gmail_pass = st.text_input("3. Gmail App Password", type="password")
+    gemini_key = st.text_input("1. Gemini API Key", value=st.secrets.get("GEMINI_API_KEY", ""), type="password")
+    my_email = st.text_input("2. Your Gmail ID", value=st.secrets.get("SENDER_EMAIL", "7ashokn@gmail.com"))
+    gmail_pass = st.text_input("3. Gmail App Password", value=st.secrets.get("APP_PASSWORD", ""), type="password")
 
 tab1, tab2 = st.tabs(["💼 Job Search & Apply Agent", "🛠️ DevOps Self-Healing Agent"])
 
