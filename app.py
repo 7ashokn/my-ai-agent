@@ -48,18 +48,20 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
         pdf.output(filename)
         return filename
 
-    def send_mail(to_addr, subject, body, attachment_path=None):
+        def send_mail(to_addr, subject, body, attachment_path=None):
         msg = EmailMessage()
         msg['Subject'] = subject
-        msg['From'] = my_email
-        msg['To'] = to_addr
+        msg['From'] = my_email.strip()
+        msg['To'] = to_addr.strip()
         msg.set_content(body)
         if attachment_path and os.path.exists(attachment_path):
             with open(attachment_path, 'rb') as f:
                 msg.add_attachment(f.read(), maintype='application', subtype='pdf', filename=os.path.basename(attachment_path))
         smtp_host = ".".join(["smtp", "gmail", "com"])
-        with smtplib.SMTP_SSL(smtp_host, 465) as s:
-            s.login(my_email, gmail_pass)
+        clean_pass = gmail_pass.replace(" ", "").strip()
+        with smtplib.SMTP(smtp_host, 587) as s:
+            s.starttls()
+            s.login(my_email.strip(), clean_pass)
             s.send_message(msg)
 
     if st.button("🔍 Find Live Jobs Now", type="primary"):
