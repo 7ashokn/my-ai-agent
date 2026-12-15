@@ -8,10 +8,18 @@ from google import genai
 st.set_page_config(page_title="All-in-One AI Agent", page_icon="🤖", layout="wide")
 st.title("🤖 Autonomous Job Search & DevOps AI Agent")
 
+# Secrets సురక్షితంగా తీసుకోవడం (Local & Cloud రెండింటికీ పనిచేస్తుంది)
+try:
+    default_gemini = st.secrets.get("GEMINI_API_KEY", "")
+    default_email = st.secrets.get("SENDER_EMAIL", "7ashokn@gmail.com")
+except Exception:
+    default_gemini = ""
+    default_email = "7ashokn@gmail.com"
+
 with st.sidebar:
     st.header("🔑 Keys & Settings")
-    gemini_key = st.text_input("1. Gemini API Key", value=st.secrets.get("GEMINI_API_KEY", ""), type="password").strip()
-    my_email = st.text_input("2. Your Gmail ID", value=st.secrets.get("SENDER_EMAIL", "7ashokn@gmail.com")).strip()
+    gemini_key = st.text_input("1. Gemini API Key", value=default_gemini, type="password").strip()
+    my_email = st.text_input("2. Your Gmail ID", value=default_email).strip()
 
 tab1, tab2 = st.tabs(["💼 Job Search & Apply Agent", "🛠️ DevOps Self-Healing Agent"])
 
@@ -48,15 +56,16 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
     if st.button("🔍 Find Live Jobs Now", type="primary"):
         with st.spinner("తాజా జాబ్స్ వెతుకుతోంది..."):
             try:
-                base_url = "https://remotive.com"
-                api_endpoint = "/".join([base_url, "api", "remote-jobs"])
+                base_url = "https://" + ".".join(["remotive", "com"])
+                api_endpoint = f"{base_url}/api/remote-jobs"
                 headers = {"User-Agent": "Mozilla/5.0"}
                 res = requests.get(api_endpoint, params={"search": keyword, "limit": 5}, headers=headers, timeout=15)
                 res.raise_for_status()
                 jobs = res.json().get("jobs", [])
                 
                 if not jobs:
-                    alt_endpoint = "/".join(["https://arbeitnow.com", "api", "job-board-api"])
+                    alt_base = "https://" + ".".join(["www", "arbeitnow", "com"])
+                    alt_endpoint = f"{alt_base}/api/job-board-api"
                     alt_res = requests.get(alt_endpoint, headers=headers, timeout=15).json().get("data", [])
                     jobs = [
                         {"title": j["title"], "company_name": j["company_name"], "url": j["url"], "description": j["description"]}
@@ -77,7 +86,7 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
                 else:
                     with st.spinner("Gemini AI మీ రెజ్యూమేను ATS-friendly గా మారుస్తోంది..."):
                         client = genai.Client(api_key=gemini_key)
-                        prompt = f"Profile:\n{my_profile}\n\nJob: {job['title']} at {job['company_name']}\nDescription: {job['description'][:1500]}\n\nRewrite an ATS-friendly plain text resume tailored to this job without markdown symbols like ** or #, then add '===EMAIL===' and write a short cover letter email."
+                        prompt = f"Profile:\n{my_profile}\n\nJob: {job['title']} at {job['company_name']}\nDescription: {job['description'][:1500]}\n\nRewrite an ATS-friendly plain text resume tailored to this job without markdown symbols like ** or #, then add '===EMAIL===' and write a short cover letter email without subject line."
                         ans = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt).text
                         parts = ans.split("===EMAIL===")
                         pdf_file = make_pdf(parts[0].strip(), f"Ashokkumar_{i}_Resume.pdf")
@@ -93,7 +102,7 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
                 
                 subject_enc = urllib.parse.quote(f"Application for {job['title']} - Ashokkumar Nellore")
                 body_enc = urllib.parse.quote(d["mail"])
-                gmail_base = "/".join(["https://google.com", "mail", ""])
+                gmail_base = "https://" + ".".join(["mail", "google", "com"]) + "/mail/"
                 gmail_link = f"{gmail_base}?view=cm&fs=1&to={urllib.parse.quote(hr_email)}&su={subject_enc}&body={body_enc}"
                 
                 st.link_button("📧 2. Open Pre-filled Email in Gmail", gmail_link, type="primary")
@@ -104,7 +113,7 @@ Skills: AWS (EC2, S3, EKS, Lambda, CloudWatch), Terraform, Kubernetes, Docker, C
 # ==========================================
 with tab2:
     st.subheader("సర్వర్ డౌన్ అయితే లాగ్స్ చెక్ చేసి ఆటో-రీస్టార్ట్ చేసే ఏజెంట్")
-    default_test_url = "/".join(["https://httpbin.org", "status", "503"])
+    default_test_url = "https://" + ".".join(["httpbin", "org"]) + "/status/503"
     server_url = st.text_input("Monitor Endpoint URL", value=default_test_url)
     service_name = st.text_input("Service / Container Name", value="nginx")
     error_log = st.text_area(
